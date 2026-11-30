@@ -104,16 +104,14 @@
     <div class="main-content">
         <div class="series-stats"><span id="current-section-name">LOADING...</span> • <span id="total-count">0</span></div>
         <div class="test-list" id="test-list-container">
-            <div class="loading-msg">टेस्ट लोड हो रहे हैं...</div>
+            <div class="loading-msg">कंटेंट लोड हो रहा है...</div>
         </div>
     </div>
 
     <script>
-        // ====== यहाँ से Telegram लिंक कभी भी बदल सकते हैं ======
         const TELEGRAM_LINK = "https://t.me/theachieverstest";
         const GITHUB_USER   = "dharmendramandal854115-rgb";
         const GITHUB_REPO   = "the-achievers-test";
-        // ======================================================
 
         document.getElementById("tg-link").href = TELEGRAM_LINK;
 
@@ -125,8 +123,28 @@
             { color: "#34d399", btn: "linear-gradient(135deg, #d97706, #f59e0b)" }
         ];
 
-        let allTests = [];
+        let allItems = [];
         let activeSection = "";
+
+        function parseFileName(fileName) {
+            let rawName = fileName.replace(/\.[^.]+$/, "");
+            let section = "ALL TESTS";
+            let access = "FREE";
+
+            const secMatch = rawName.match(/^\[([^\]]+)\]\s*(.*)/);
+            if (secMatch) {
+                section = secMatch[1].trim().toUpperCase();
+                rawName = secMatch[2].trim();
+            }
+
+            if (/\(?\bPAID\b\)?/i.test(rawName)) {
+                access = "PAID";
+                rawName = rawName.replace(/\(?\bPAID\b\)?/ig, "").trim();
+            }
+
+            const cleanName = rawName.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+            return { name: cleanName || fileName, section, access };
+        }
 
         async function loadTests() {
             const container = document.getElementById('test-list-container');
@@ -135,53 +153,87 @@
                 if (!res.ok) throw new Error("Load failed");
                 const files = await res.json();
 
-                const htmlFiles = files.filter(f =>
+                const supportedExt = /\.(html|pdf|jpg|jpeg|png|webp|gif|link|url|txt)$/i;
+                const validFiles = files.filter(f =>
                     f.type === "file" &&
-                    f.name.toLowerCase().endsWith(".html") &&
+                    supportedExt.test(f.name) &&
                     f.name.toLowerCase() !== "index.html"
                 );
 
-                if (htmlFiles.length === 0) {
+                if (validFiles.length === 0) {
                     document.getElementById('current-section-name').textContent = "ALL TESTS";
                     document.getElementById('total-count').textContent = "0";
-                    container.innerHTML = '<div class="loading-msg">अभी कोई टेस्ट अपलोड नहीं है। GitHub पर .html फ़ाइल अपलोड करें।</div>';
+                    container.innerHTML = '<div class="loading-msg">अभी कोई टेस्ट या फ़ाइल अपलोड नहीं है। GitHub पर फ़ाइल अपलोड करें।</div>';
                     return;
                 }
 
-                allTests = htmlFiles.map(f => {
-                    let rawName = f.name.replace(/\.html$/i, "");
-                    let section = "ALL TESTS";
-                    let access = "FREE";
+                const parsedList = await Promise.all(validFiles.map(async (f) => {
+                    const lower = f.name.toLowerCase();
+                    const meta = parseFileName(f.name);
 
-                    // अगर फ़ाइल नाम में [SECTION] है, तो सेक्शन अलग करें
-                    const secMatch = rawName.match(/^\[([^\]]+)\]\s*(.*)/);
-                    if (secMatch) {
-                        section = secMatch[1].trim().toUpperCase();
-                        rawName = secMatch[2].trim();
+                    if (lower.endsWith(".html")) {
+                        return {
+                            ...meta,
+                            type: "HTML",
+                            targetUrl: encodeURIComponent(f.name),
+                            isExternal: false,
+                            metaTags: ["📋 CBT Mode", "⏱️ Live Timer", "🎯 Full Analysis"],
+                            btnText: "▶ START TEST"
+                        };
+                    } else if (lower.endsWith(".pdf")) {
+                        return {
+                            ...meta,
+                            type: "PDF",
+                            targetUrl: encodeURIComponent(f.name),
+                            isExternal: false,
+                            metaTags: ["📄 PDF File", "⬇️ Downloadable", "📱 Direct View"],
+                            btnText: "📄 OPEN PDF"
+                        };
+                    } else if (/\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
+                        return {
+                            ...meta,
+                            type: "IMAGE",
+                            targetUrl: encodeURIComponent(f.name),
+                            isExternal: false,
+                            metaTags: ["🖼️ Image File", "🔍 HD View", "📱 Direct Open"],
+                            btnText: "🖼️ VIEW IMAGE"
+                        };
+                    } else if (/\.(link|url|txt)$/i.test(lower)) {
+                        try {
+                            const txtRes = await fetch(f.download_url);
+                            const txt = (await txtRes.text()).trim();
+                            const urlMatch = txt.match(/https?:\/\/[^\s"'<>]+/i);
+                            if (!urlMatch) return null;
+                            return {
+                                ...meta,
+                                type: "LINK",
+                                targetUrl: urlMatch[0],
+                                isExternal: true,
+                                metaTags: ["🔗 Direct Link", "🌐 Online Access", "⚡ Instant Open"],
+                                btnText: "🔗 OPEN LINK"
+                            };
+                        } catch (err) {
+                            return null;
+                        }
                     }
+                    return null;
+                }));
 
-                    // अगर फ़ाइल नाम में (PAID) या PAID है, तो PAID बैज दिखाएँ
-                    if (/\(?\bPAID\b\)?/i.test(rawName)) {
-                        access = "PAID";
-                        rawName = rawName.replace(/\(?\bPAID\b\)?/ig, "").trim();
-                    }
+                allItems = parsedList.filter(Boolean);
 
-                    const cleanName = rawName.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+                if (allItems.length === 0) {
+                    document.getElementById('current-section-name').textContent = "ALL TESTS";
+                    document.getElementById('total-count').textContent = "0";
+                    container.innerHTML = '<div class="loading-msg">कोई मान्य फ़ाइल नहीं मिली।</div>';
+                    return;
+                }
 
-                    return {
-                        name: cleanName || f.name,
-                        section: section,
-                        access: access,
-                        file: encodeURIComponent(f.name)
-                    };
-                });
-
-                const sections = [...new Set(allTests.map(t => t.section))];
+                const sections = [...new Set(allItems.map(t => t.section))];
                 activeSection = sections[0];
                 renderTabs(sections);
                 renderTests();
             } catch (e) {
-                container.innerHTML = '<div class="loading-msg">⚠️ टेस्ट लोड करने में दिक्कत आई। कृपया पेज रिफ्रेश करें।</div>';
+                container.innerHTML = '<div class="loading-msg">⚠️ कंटेंट लोड करने में दिक्कत आई। कृपया पेज रिफ्रेश करें।</div>';
             }
         }
 
@@ -196,20 +248,30 @@
 
         function selectSection(sec) {
             activeSection = sec;
-            const sections = [...new Set(allTests.map(t => t.section))];
+            const sections = [...new Set(allItems.map(t => t.section))];
             renderTabs(sections);
             renderTests();
         }
 
-        function startTest(file, name) {
-            const key = 'attempted_' + name;
+        function openItem(idx) {
+            const filtered = allItems.filter(t => t.section === activeSection);
+            const item = filtered[idx];
+            if (!item) return;
+
+            const key = 'attempted_' + item.name;
             const count = parseInt(localStorage.getItem(key) || '0') + 1;
             localStorage.setItem(key, count);
-            window.location.href = file;
+
+            if (item.isExternal) {
+                window.open(item.targetUrl, '_blank', 'noopener,noreferrer');
+                renderTests();
+            } else {
+                window.location.href = item.targetUrl;
+            }
         }
 
         function renderTests() {
-            const filtered = allTests.filter(t => t.section === activeSection);
+            const filtered = allItems.filter(t => t.section === activeSection);
             document.getElementById('current-section-name').textContent = activeSection;
             document.getElementById('total-count').textContent = filtered.length;
 
@@ -219,8 +281,8 @@
                 const isPaid = t.access === "PAID";
                 const attempts = parseInt(localStorage.getItem('attempted_' + t.name) || '0');
                 const statusHtml = attempts > 0
-                    ? `<span class="check-icon">✓</span> Attempted: ${attempts}`
-                    : `🕒 Not Attempted`;
+                    ? `<span class="check-icon">✓</span> Opened: ${attempts}`
+                    : `🕒 Not Opened`;
 
                 return `
                     <div class="test-card-wrapper" style="--card-color: ${theme.color};">
@@ -230,15 +292,15 @@
                                 <span class="badge-premium ${isPaid ? 'badge-paid' : 'badge-free'}">${t.access}</span>
                             </div>
                             <div class="test-meta">
-                                <div class="meta-item">📋 CBT Mode</div>
-                                <div class="meta-item">⏱️ Live Timer</div>
-                                <div class="meta-item">🎯 Full Analysis</div>
+                                <div class="meta-item">${t.metaTags[0]}</div>
+                                <div class="meta-item">${t.metaTags[1]}</div>
+                                <div class="meta-item">${t.metaTags[2]}</div>
                             </div>
                             <div class="card-footer">
                                 <div class="status">${statusHtml}</div>
                                 <button class="start-test-btn" style="--btn-bg: ${theme.btn}; --card-color: ${theme.color};"
-                                    onclick="startTest('${t.file}', '${t.name.replace(/'/g, "\\'")}')">
-                                    ▶ START TEST
+                                    onclick="openItem(${idx})">
+                                    ${t.btnText}
                                 </button>
                             </div>
                         </div>
