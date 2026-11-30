@@ -9,16 +9,100 @@
         body { background-color: #0d121f; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; overflow-x: hidden; }
         
         .top-navbar {
-            background: #151b2b; padding: 12px 15px; display: flex; flex-direction: column;
+            background: #151b2b; padding: 12px 54px 12px 15px; display: flex; flex-direction: column;
             align-items: center; justify-content: center; border-bottom: 1px solid #1f2937;
             box-shadow: 0 4px 6px rgba(0,0,0,0.3); position: sticky; top: 0; z-index: 100; text-align: center;
         }
         .nav-title {
             margin: 0; letter-spacing: 0.8px; text-transform: uppercase; color: #ffd166;
-            font-size: 24px; font-family: Georgia, serif; font-weight: 900; line-height: 1.2;
+            font-size: 22px; font-family: Georgia, serif; font-weight: 900; line-height: 1.2;
         }
-        .nav-subtitle { margin: 4px 0 0 0; color: #38bdf8; font-size: 12.5px; font-weight: 800; letter-spacing: 0.5px; }
+        .nav-subtitle { margin: 4px 0 0 0; color: #38bdf8; font-size: 12px; font-weight: 800; letter-spacing: 0.4px; }
 
+        /* ====== NOTIFICATION BELL BUTTON ====== */
+        @keyframes bell-ring {
+            0%, 100% { transform: rotate(0deg); }
+            10%, 30% { transform: rotate(16deg); }
+            20%, 40% { transform: rotate(-16deg); }
+            50% { transform: rotate(8deg); }
+            60% { transform: rotate(-8deg); }
+            70% { transform: rotate(0deg); }
+        }
+        @keyframes bell-glow {
+            0%, 100% { box-shadow: 0 0 8px rgba(250, 204, 21, 0.45); border-color: #facc15; }
+            50% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.95); border-color: #f87171; }
+        }
+        .notif-bell-btn {
+            position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border: 2px solid #facc15; border-radius: 50%;
+            width: 42px; height: 42px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 110;
+            animation: bell-glow 1.8s infinite ease-in-out;
+        }
+        .notif-bell-btn svg {
+            width: 22px; height: 22px; fill: #facc15;
+            transform-origin: top center;
+        }
+        .notif-bell-btn.has-new svg {
+            animation: bell-ring 1.6s infinite ease-in-out;
+        }
+        .notif-badge {
+            position: absolute; top: -5px; right: -5px;
+            background: #ef4444; color: #ffffff; border: 2px solid #0d121f;
+            font-size: 11px; font-weight: 900; min-width: 20px; height: 20px;
+            border-radius: 999px; display: none; align-items: center; justify-content: center;
+            padding: 0 4px;
+        }
+
+        /* ====== NOTIFICATION DRAWER / MODAL ====== */
+        #notif-overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(5px); display: none; align-items: center;
+            justify-content: center; z-index: 9999; padding: 14px;
+        }
+        #notif-panel {
+            background: #151b2b; border: 2px solid #38bdf8; border-radius: 16px;
+            max-width: 480px; width: 100%; max-height: 84vh; display: flex; flex-direction: column;
+            box-shadow: 0 14px 35px rgba(0, 0, 0, 0.8); overflow: hidden;
+            animation: popIn 0.22s ease-out;
+        }
+        @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .notif-header {
+            background: #0f172a; padding: 14px 16px; display: flex; align-items: center;
+            justify-content: space-between; border-bottom: 1px solid #1e293b;
+        }
+        .notif-header h3 { margin: 0; color: #ffd166; font-size: 1.05rem; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+        .notif-close-btn {
+            background: #ef4444; color: #fff; border: none; width: 30px; height: 30px;
+            border-radius: 50%; font-weight: 900; font-size: 15px; cursor: pointer;
+        }
+        .notif-body {
+            padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+        }
+        .notif-item {
+            background: #1e2638; border: 1px solid #334155; border-radius: 12px; padding: 12px;
+        }
+        .notif-item-title {
+            font-size: 0.96rem; font-weight: 900; color: #38bdf8; margin: 0 0 8px 0; word-break: break-word;
+        }
+        .notif-item-img {
+            width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px;
+            border: 1px solid #334155; margin-bottom: 10px; background: #0b0f19; display: block;
+        }
+        .notif-item-text {
+            color: #e2e8f0; font-size: 0.9rem; line-height: 1.5; margin: 0 0 8px 0;
+            white-space: pre-wrap; word-break: break-word; background: #0f172a;
+            padding: 10px; border-radius: 8px; border-left: 3px solid #facc15;
+        }
+        .notif-open-btn {
+            display: inline-block; background: linear-gradient(135deg, #059669, #10b981);
+            color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 8px;
+            font-weight: 900; font-size: 0.82rem; text-transform: uppercase;
+        }
+        .notif-empty { text-align: center; color: #94a3b8; padding: 30px 10px; font-weight: bold; }
+
+        /* ====== EXISTING PREMIUM STYLES ====== */
         @keyframes tg-pulse-glow {
             0%, 100% { box-shadow: 0 0 8px rgba(56, 189, 248, 0.4); border-color: #38bdf8; }
             50% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.85); border-color: #facc15; }
@@ -81,58 +165,33 @@
         }
         .start-test-btn:active { transform: scale(0.96); }
         .loading-msg { text-align: center; color: #94a3b8; padding: 40px 10px; font-weight: bold; }
-
-        /* ====== POPUP ALERT BANNER CSS ====== */
-        #alert-overlay {
-            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82);
-            backdrop-filter: blur(5px); display: none; align-items: center;
-            justify-content: center; z-index: 9999; padding: 16px;
-        }
-        #alert-box {
-            background: #161d2d; border: 2px solid #facc15; border-radius: 16px;
-            max-width: 430px; width: 100%; padding: 22px 16px 16px;
-            position: relative; color: #f8fafc; text-align: center;
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75);
-            animation: popIn 0.25s ease-out;
-        }
-        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-        #alert-close-x {
-            position: absolute; top: -12px; right: -10px; background: #ef4444;
-            color: #ffffff; border: 2px solid #ffffff; width: 34px; height: 34px;
-            border-radius: 50%; font-size: 16px; font-weight: 900; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 10;
-        }
-        #alert-title { color: #ffd166; margin: 0 0 10px; font-size: 1.2rem; font-weight: 900; }
-        #alert-text { color: #e2e8f0; font-size: 0.94rem; line-height: 1.55; margin: 0 0 16px; }
-        #alert-img {
-            width: 100%; max-height: 62vh; object-fit: contain;
-            border-radius: 10px; margin-bottom: 14px; display: none;
-            border: 1px solid #334155;
-        }
-        #alert-dismiss-btn {
-            background: linear-gradient(135deg, #059669, #10b981); color: #fff;
-            border: none; padding: 11px 20px; border-radius: 10px;
-            font-weight: 900; font-size: 0.92rem; cursor: pointer; width: 100%;
-            text-transform: uppercase; letter-spacing: 0.5px;
-        }
     </style>
 </head>
 <body>
-    <!-- ====== POPUP ALERT MODAL ====== -->
-    <div id="alert-overlay">
-        <div id="alert-box">
-            <button id="alert-close-x" onclick="closeAlertBanner()">✖</button>
-            <h3 id="alert-title">📢 नया अपडेट (NEW UPDATE)</h3>
-            <img id="alert-img" src="" alt="Update Banner">
-            <p id="alert-text"></p>
-            <button id="alert-dismiss-btn" onclick="closeAlertBanner()">समझ गया / बंद करें</button>
-        </div>
-    </div>
-
     <div class="top-navbar">
         <h1 class="nav-title">THE ACHIEVERS TEST</h1>
         <p class="nav-subtitle">(All Competitive Exams Mock Tests Available)</p>
+
+        <!-- हिलती हुई घंटी (Notification Bell) -->
+        <button id="bell-btn" class="notif-bell-btn" onclick="openNotifications()" title="नोटिफिकेशन देखें">
+            <svg viewBox="0 0 24 24">
+                <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+            </svg>
+            <span id="notif-badge" class="notif-badge">0</span>
+        </button>
+    </div>
+
+    <!-- नोटिफिकेशन बॉक्स (घंटी दबाने पर खुलेगा) -->
+    <div id="notif-overlay" onclick="if(event.target===this) closeNotifications()">
+        <div id="notif-panel">
+            <div class="notif-header">
+                <h3>🔔 महत्वपूर्ण सूचनाएँ (Updates)</h3>
+                <button class="notif-close-btn" onclick="closeNotifications()">✖</button>
+            </div>
+            <div class="notif-body" id="notif-list">
+                <div class="notif-empty">सूचनाएँ लोड हो रही हैं...</div>
+            </div>
+        </div>
     </div>
 
     <div class="tg-promo-wrap">
@@ -155,47 +214,14 @@
     </div>
 
     <script>
-        // ================= आसान सेटिंग्स (यहाँ से सब बदलें) =================
+        // ================= आसान सेटिंग्स =================
         const TELEGRAM_LINK = "https://t.me/theachieverstest";
         const GITHUB_USER   = "dharmendramandal854115-rgb";
         const GITHUB_REPO   = "the-achievers-test";
-
-        // Popup Banner सेटिंग्स:
-        const SHOW_POPUP   = true; // बंद करने के लिए false लिखें, चालू रखने के लिए true
-        const POPUP_TITLE  = "📢 महत्वपूर्ण सूचना / नया अपडेट";
-        const POPUP_TEXT   = "<b>THE ACHIEVERS TEST</b> में नया मॉक टेस्ट और PDF नोट्स अपलोड कर दिए गए हैं!<br>नीचे दिए गए सेक्शन चुनें और अपनी तैयारी शुरू करें।";
-        // नोट: अगर आप GitHub पर banner.jpg या banner.png अपलोड करेंगे, तो वह इमेज अपने-आप इस टेक्स्ट की जगह दिखने लगेगी!
-        // ===================================================================
+        const NOTICE_FOLDER = "notice"; // GitHub पर इस फ़ोल्डर में डाली गई हर फ़ाइल घंटी में दिखेगी
+        // =================================================
 
         document.getElementById("tg-link").href = TELEGRAM_LINK;
-
-        function closeAlertBanner() {
-            document.getElementById("alert-overlay").style.display = "none";
-        }
-
-        function initAlertBanner(repoFiles) {
-            if (!SHOW_POPUP) return;
-            const overlay = document.getElementById("alert-overlay");
-            const titleEl = document.getElementById("alert-title");
-            const textEl  = document.getElementById("alert-text");
-            const imgEl   = document.getElementById("alert-img");
-
-            // चेक करें कि क्या GitHub पर banner.jpg / banner.png / banner.webp अपलोड है
-            const bannerFile = repoFiles.find(f => /^banner\.(jpg|jpeg|png|webp|gif)$/i.test(f.name));
-
-            if (bannerFile) {
-                titleEl.style.display = POPUP_TITLE ? "block" : "none";
-                titleEl.textContent = POPUP_TITLE;
-                imgEl.src = encodeURIComponent(bannerFile.name) + "?v=" + Date.now();
-                imgEl.style.display = "block";
-                textEl.style.display = "none";
-            } else {
-                titleEl.textContent = POPUP_TITLE;
-                textEl.innerHTML = POPUP_TEXT;
-                imgEl.style.display = "none";
-            }
-            overlay.style.display = "flex";
-        }
 
         const themes = [
             { color: "#ffca3a", btn: "linear-gradient(135deg, #047857, #10b981)" },
@@ -207,6 +233,7 @@
 
         let allItems = [];
         let activeSection = "";
+        let noticeItems = [];
 
         function parseFileName(fileName) {
             let rawName = fileName.replace(/\.[^.]+$/, "");
@@ -228,22 +255,146 @@
             return { name: cleanName || fileName, section, access };
         }
 
+        // कॉम्बो नोटिस लोडर (notice फ़ोल्डर + मेन पेज की [NOTICE] फ़ाइलें दोनों)
+        async function buildNotices(rootNoticeFiles, folderFiles) {
+            const combined = [
+                ...folderFiles.map(f => ({ file: f, url: `${NOTICE_FOLDER}/${encodeURIComponent(f.name)}` })),
+                ...rootNoticeFiles.map(f => ({ file: f, url: encodeURIComponent(f.name) }))
+            ];
+
+            const parsed = await Promise.all(combined.map(async ({ file, url }) => {
+                const lower = file.name.toLowerCase();
+                let title = file.name.replace(/\.[^.]+$/, "")
+                    .replace(/^\[(NOTICE|UPDATE)\]\s*/i, "")
+                    .replace(/_/g, " ").trim();
+
+                if (/\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
+                    return { id: file.sha, title, type: "IMAGE", url };
+                } else if (lower.endsWith(".pdf")) {
+                    return { id: file.sha, title, type: "PDF", url };
+                } else if (lower.endsWith(".html")) {
+                    return { id: file.sha, title, type: "HTML", url };
+                } else if (/\.(txt|link|url)$/i.test(lower)) {
+                    try {
+                        const res = await fetch(file.download_url);
+                        const text = (await res.text()).trim();
+                        if (!text) return null;
+                        const linkOnly = text.match(/^https?:\/\/[^\s"'<>]+$/i);
+                        if (linkOnly) {
+                            return { id: file.sha, title, type: "LINK", url: linkOnly[0] };
+                        }
+                        return { id: file.sha, title, type: "TEXT", text };
+                    } catch (e) {
+                        return null;
+                    }
+                }
+                return null;
+            }));
+
+            noticeItems = parsed.filter(Boolean);
+            renderNotificationList();
+            updateBellBadge();
+        }
+
+        function updateBellBadge() {
+            const seenIds = JSON.parse(localStorage.getItem("seen_notices_v1") || "[]");
+            const unreadCount = noticeItems.filter(n => !seenIds.includes(n.id)).length;
+            const badge = document.getElementById("notif-badge");
+            const bell  = document.getElementById("bell-btn");
+
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.style.display = "flex";
+                bell.classList.add("has-new");
+            } else {
+                badge.style.display = "none";
+                bell.classList.remove("has-new");
+            }
+        }
+
+        function openNotifications() {
+            document.getElementById("notif-overlay").style.display = "flex";
+            const allIds = noticeItems.map(n => n.id);
+            localStorage.setItem("seen_notices_v1", JSON.stringify(allIds));
+            updateBellBadge();
+        }
+
+        function closeNotifications() {
+            document.getElementById("notif-overlay").style.display = "none";
+        }
+
+        function renderNotificationList() {
+            const box = document.getElementById("notif-list");
+            if (noticeItems.length === 0) {
+                box.innerHTML = `<div class="notif-empty">अभी कोई नया नोटिफिकेशन नहीं है।</div>`;
+                return;
+            }
+            box.innerHTML = noticeItems.map(n => {
+                if (n.type === "IMAGE") {
+                    return `
+                        <div class="notif-item">
+                            <div class="notif-item-title">🖼️ ${n.title}</div>
+                            <img class="notif-item-img" src="${n.url}" alt="${n.title}">
+                            <a class="notif-open-btn" href="${n.url}" target="_blank">फुल इमेज देखें</a>
+                        </div>`;
+                } else if (n.type === "PDF") {
+                    return `
+                        <div class="notif-item">
+                            <div class="notif-item-title">📄 ${n.title}</div>
+                            <a class="notif-open-btn" href="${n.url}">PDF खोलें / डाउनलोड करें</a>
+                        </div>`;
+                } else if (n.type === "HTML") {
+                    return `
+                        <div class="notif-item">
+                            <div class="notif-item-title">📝 ${n.title}</div>
+                            <a class="notif-open-btn" href="${n.url}">▶ टेस्ट खोलें</a>
+                        </div>`;
+                } else if (n.type === "LINK") {
+                    return `
+                        <div class="notif-item">
+                            <div class="notif-item-title">🔗 ${n.title}</div>
+                            <a class="notif-open-btn" href="${n.url}" target="_blank" rel="noopener noreferrer">लिंक खोलें</a>
+                        </div>`;
+                } else {
+                    return `
+                        <div class="notif-item">
+                            <div class="notif-item-title">📢 ${n.title}</div>
+                            <div class="notif-item-text">${n.text}</div>
+                        </div>`;
+                }
+            }).join("");
+        }
+
         async function loadTests() {
             const container = document.getElementById('test-list-container');
             try {
-                const res = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/`);
-                if (!res.ok) throw new Error("Load failed");
-                const files = await res.json();
+                // मेन पेज और notice फ़ोल्डर दोनों को एक साथ लोड करें
+                const [rootRes, folderRes] = await Promise.all([
+                    fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/`),
+                    fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${NOTICE_FOLDER}`)
+                ]);
 
-                // Popup Banner दिखाएँ
-                initAlertBanner(files);
+                if (!rootRes.ok) throw new Error("Load failed");
+                const files = await rootRes.json();
+                const folderFiles = folderRes.ok ? (await folderRes.json()).filter(f => f.type === "file") : [];
 
                 const supportedExt = /\.(html|pdf|jpg|jpeg|png|webp|gif|link|url|txt)$/i;
+                const isRootNotice = (name) => /^\[(NOTICE|UPDATE)\]/i.test(name);
+
+                // मेन पेज पर रखी [NOTICE] फ़ाइलें घंटी के लिए अलग करें
+                const rootNoticeFiles = files.filter(f =>
+                    f.type === "file" && supportedExt.test(f.name) && isRootNotice(f.name)
+                );
+
+                // घंटी (Notification) अपडेट करें
+                buildNotices(rootNoticeFiles, folderFiles);
+
+                // बाकी फ़ाइलें नीचे टेस्ट लिस्ट में दिखाएँ
                 const validFiles = files.filter(f =>
                     f.type === "file" &&
                     supportedExt.test(f.name) &&
                     f.name.toLowerCase() !== "index.html" &&
-                    !/^banner\.(jpg|jpeg|png|webp|gif)$/i.test(f.name)
+                    !isRootNotice(f.name)
                 );
 
                 if (validFiles.length === 0) {
@@ -259,30 +410,18 @@
 
                     if (lower.endsWith(".html")) {
                         return {
-                            ...meta,
-                            type: "HTML",
-                            targetUrl: encodeURIComponent(f.name),
-                            isExternal: false,
-                            metaTags: ["📋 CBT Mode", "⏱️ Live Timer", "🎯 Full Analysis"],
-                            btnText: "▶ START TEST"
+                            ...meta, type: "HTML", targetUrl: encodeURIComponent(f.name), isExternal: false,
+                            metaTags: ["📋 CBT Mode", "⏱️ Live Timer", "🎯 Full Analysis"], btnText: "▶ START TEST"
                         };
                     } else if (lower.endsWith(".pdf")) {
                         return {
-                            ...meta,
-                            type: "PDF",
-                            targetUrl: encodeURIComponent(f.name),
-                            isExternal: false,
-                            metaTags: ["📄 PDF File", "⬇️ Downloadable", "📱 Direct View"],
-                            btnText: "📄 OPEN PDF"
+                            ...meta, type: "PDF", targetUrl: encodeURIComponent(f.name), isExternal: false,
+                            metaTags: ["📄 PDF File", "⬇️ Downloadable", "📱 Direct View"], btnText: "📄 OPEN PDF"
                         };
                     } else if (/\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
                         return {
-                            ...meta,
-                            type: "IMAGE",
-                            targetUrl: encodeURIComponent(f.name),
-                            isExternal: false,
-                            metaTags: ["🖼️ Image File", "🔍 HD View", "📱 Direct Open"],
-                            btnText: "🖼️ VIEW IMAGE"
+                            ...meta, type: "IMAGE", targetUrl: encodeURIComponent(f.name), isExternal: false,
+                            metaTags: ["🖼️ Image File", "🔍 HD View", "📱 Direct Open"], btnText: "🖼️ VIEW IMAGE"
                         };
                     } else if (/\.(link|url|txt)$/i.test(lower)) {
                         try {
@@ -291,12 +430,8 @@
                             const urlMatch = txt.match(/https?:\/\/[^\s"'<>]+/i);
                             if (!urlMatch) return null;
                             return {
-                                ...meta,
-                                type: "LINK",
-                                targetUrl: urlMatch[0],
-                                isExternal: true,
-                                metaTags: ["🔗 Direct Link", "🌐 Online Access", "⚡ Instant Open"],
-                                btnText: "🔗 OPEN LINK"
+                                ...meta, type: "LINK", targetUrl: urlMatch[0], isExternal: true,
+                                metaTags: ["🔗 Direct Link", "🌐 Online Access", "⚡ Instant Open"], btnText: "🔗 OPEN LINK"
                             };
                         } catch (err) {
                             return null;
@@ -319,7 +454,6 @@
                 renderTabs(sections);
                 renderTests();
             } catch (e) {
-                initAlertBanner([]);
                 container.innerHTML = '<div class="loading-msg">⚠️ कंटेंट लोड करने में दिक्कत आई। कृपया पेज रिफ्रेश करें।</div>';
             }
         }
