@@ -83,8 +83,15 @@
         .notif-item {
             background: #1e2638; border: 1px solid #334155; border-radius: 12px; padding: 12px;
         }
+        .notif-item-top {
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;
+        }
         .notif-item-title {
-            font-size: 0.96rem; font-weight: 900; color: #38bdf8; margin: 0 0 8px 0; word-break: break-word;
+            font-size: 0.96rem; font-weight: 900; color: #38bdf8; margin: 0; word-break: break-word;
+        }
+        .notif-item-date {
+            font-size: 0.72rem; font-weight: 800; color: #facc15; background: #0f172a;
+            padding: 3px 8px; border-radius: 6px; border: 1px solid #334155; white-space: nowrap; flex-shrink: 0;
         }
         .notif-item-img {
             width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px;
@@ -218,7 +225,7 @@
         const TELEGRAM_LINK = "https://t.me/theachieverstest";
         const GITHUB_USER   = "dharmendramandal854115-rgb";
         const GITHUB_REPO   = "the-achievers-test";
-        const NOTICE_FOLDER = "notice"; // GitHub पर इस फ़ोल्डर में डाली गई हर फ़ाइल घंटी में दिखेगी
+        const NOTICE_FOLDER = "notice";
         // =================================================
 
         document.getElementById("tg-link").href = TELEGRAM_LINK;
@@ -255,25 +262,41 @@
             return { name: cleanName || fileName, section, access };
         }
 
-        // कॉम्बो नोटिस लोडर (notice फ़ोल्डर + मेन पेज की [NOTICE] फ़ाइलें दोनों)
+        // GitHub से फ़ाइल के अपलोड/अपडेट होने की तारीख निकालें
+        async function fetchFileDate(filePath) {
+            try {
+                const res = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/commits?path=${encodeURIComponent(filePath)}&page=1&per_page=1`);
+                if (!res.ok) return "";
+                const commits = await res.json();
+                if (commits && commits[0] && commits[0].commit && commits[0].commit.committer) {
+                    const d = new Date(commits[0].commit.committer.date);
+                    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                }
+            } catch (e) {}
+            return "";
+        }
+
+        // कॉम्बो नोटिस लोडर (ऑटोमैटिक डेट के साथ)
         async function buildNotices(rootNoticeFiles, folderFiles) {
             const combined = [
-                ...folderFiles.map(f => ({ file: f, url: `${NOTICE_FOLDER}/${encodeURIComponent(f.name)}` })),
-                ...rootNoticeFiles.map(f => ({ file: f, url: encodeURIComponent(f.name) }))
+                ...folderFiles.map(f => ({ file: f, url: `${NOTICE_FOLDER}/${encodeURIComponent(f.name)}`, repoPath: `${NOTICE_FOLDER}/${f.name}` })),
+                ...rootNoticeFiles.map(f => ({ file: f, url: encodeURIComponent(f.name), repoPath: f.name }))
             ];
 
-            const parsed = await Promise.all(combined.map(async ({ file, url }) => {
+            const parsed = await Promise.all(combined.map(async ({ file, url, repoPath }) => {
                 const lower = file.name.toLowerCase();
                 let title = file.name.replace(/\.[^.]+$/, "")
                     .replace(/^\[(NOTICE|UPDATE)\]\s*/i, "")
                     .replace(/_/g, " ").trim();
 
+                const dateStr = await fetchFileDate(repoPath);
+
                 if (/\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
-                    return { id: file.sha, title, type: "IMAGE", url };
+                    return { id: file.sha, title, date: dateStr, type: "IMAGE", url };
                 } else if (lower.endsWith(".pdf")) {
-                    return { id: file.sha, title, type: "PDF", url };
+                    return { id: file.sha, title, date: dateStr, type: "PDF", url };
                 } else if (lower.endsWith(".html")) {
-                    return { id: file.sha, title, type: "HTML", url };
+                    return { id: file.sha, title, date: dateStr, type: "HTML", url };
                 } else if (/\.(txt|link|url)$/i.test(lower)) {
                     try {
                         const res = await fetch(file.download_url);
@@ -281,9 +304,9 @@
                         if (!text) return null;
                         const linkOnly = text.match(/^https?:\/\/[^\s"'<>]+$/i);
                         if (linkOnly) {
-                            return { id: file.sha, title, type: "LINK", url: linkOnly[0] };
+                            return { id: file.sha, title, date: dateStr, type: "LINK", url: linkOnly[0] };
                         }
-                        return { id: file.sha, title, type: "TEXT", text };
+                        return { id: file.sha, title, date: dateStr, type: "TEXT", text };
                     } catch (e) {
                         return null;
                     }
@@ -330,35 +353,52 @@
                 return;
             }
             box.innerHTML = noticeItems.map(n => {
+                const dateBadge = n.date ? `<span class="notif-item-date">📅 ${n.date}</span>` : "";
+
                 if (n.type === "IMAGE") {
                     return `
                         <div class="notif-item">
-                            <div class="notif-item-title">🖼️ ${n.title}</div>
+                            <div class="notif-item-top">
+                                <div class="notif-item-title">🖼️ ${n.title}</div>
+                                ${dateBadge}
+                            </div>
                             <img class="notif-item-img" src="${n.url}" alt="${n.title}">
                             <a class="notif-open-btn" href="${n.url}" target="_blank">फुल इमेज देखें</a>
                         </div>`;
                 } else if (n.type === "PDF") {
                     return `
                         <div class="notif-item">
-                            <div class="notif-item-title">📄 ${n.title}</div>
+                            <div class="notif-item-top">
+                                <div class="notif-item-title">📄 ${n.title}</div>
+                                ${dateBadge}
+                            </div>
                             <a class="notif-open-btn" href="${n.url}">PDF खोलें / डाउनलोड करें</a>
                         </div>`;
                 } else if (n.type === "HTML") {
                     return `
                         <div class="notif-item">
-                            <div class="notif-item-title">📝 ${n.title}</div>
+                            <div class="notif-item-top">
+                                <div class="notif-item-title">📝 ${n.title}</div>
+                                ${dateBadge}
+                            </div>
                             <a class="notif-open-btn" href="${n.url}">▶ टेस्ट खोलें</a>
                         </div>`;
                 } else if (n.type === "LINK") {
                     return `
                         <div class="notif-item">
-                            <div class="notif-item-title">🔗 ${n.title}</div>
+                            <div class="notif-item-top">
+                                <div class="notif-item-title">🔗 ${n.title}</div>
+                                ${dateBadge}
+                            </div>
                             <a class="notif-open-btn" href="${n.url}" target="_blank" rel="noopener noreferrer">लिंक खोलें</a>
                         </div>`;
                 } else {
                     return `
                         <div class="notif-item">
-                            <div class="notif-item-title">📢 ${n.title}</div>
+                            <div class="notif-item-top">
+                                <div class="notif-item-title">📢 ${n.title}</div>
+                                ${dateBadge}
+                            </div>
                             <div class="notif-item-text">${n.text}</div>
                         </div>`;
                 }
@@ -368,7 +408,6 @@
         async function loadTests() {
             const container = document.getElementById('test-list-container');
             try {
-                // मेन पेज और notice फ़ोल्डर दोनों को एक साथ लोड करें
                 const [rootRes, folderRes] = await Promise.all([
                     fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/`),
                     fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${NOTICE_FOLDER}`)
@@ -381,15 +420,12 @@
                 const supportedExt = /\.(html|pdf|jpg|jpeg|png|webp|gif|link|url|txt)$/i;
                 const isRootNotice = (name) => /^\[(NOTICE|UPDATE)\]/i.test(name);
 
-                // मेन पेज पर रखी [NOTICE] फ़ाइलें घंटी के लिए अलग करें
                 const rootNoticeFiles = files.filter(f =>
                     f.type === "file" && supportedExt.test(f.name) && isRootNotice(f.name)
                 );
 
-                // घंटी (Notification) अपडेट करें
                 buildNotices(rootNoticeFiles, folderFiles);
 
-                // बाकी फ़ाइलें नीचे टेस्ट लिस्ट में दिखाएँ
                 const validFiles = files.filter(f =>
                     f.type === "file" &&
                     supportedExt.test(f.name) &&
