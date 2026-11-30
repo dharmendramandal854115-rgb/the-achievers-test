@@ -81,9 +81,55 @@
         }
         .start-test-btn:active { transform: scale(0.96); }
         .loading-msg { text-align: center; color: #94a3b8; padding: 40px 10px; font-weight: bold; }
+
+        /* ====== POPUP ALERT BANNER CSS ====== */
+        #alert-overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(5px); display: none; align-items: center;
+            justify-content: center; z-index: 9999; padding: 16px;
+        }
+        #alert-box {
+            background: #161d2d; border: 2px solid #facc15; border-radius: 16px;
+            max-width: 430px; width: 100%; padding: 22px 16px 16px;
+            position: relative; color: #f8fafc; text-align: center;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75);
+            animation: popIn 0.25s ease-out;
+        }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        #alert-close-x {
+            position: absolute; top: -12px; right: -10px; background: #ef4444;
+            color: #ffffff; border: 2px solid #ffffff; width: 34px; height: 34px;
+            border-radius: 50%; font-size: 16px; font-weight: 900; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 10;
+        }
+        #alert-title { color: #ffd166; margin: 0 0 10px; font-size: 1.2rem; font-weight: 900; }
+        #alert-text { color: #e2e8f0; font-size: 0.94rem; line-height: 1.55; margin: 0 0 16px; }
+        #alert-img {
+            width: 100%; max-height: 62vh; object-fit: contain;
+            border-radius: 10px; margin-bottom: 14px; display: none;
+            border: 1px solid #334155;
+        }
+        #alert-dismiss-btn {
+            background: linear-gradient(135deg, #059669, #10b981); color: #fff;
+            border: none; padding: 11px 20px; border-radius: 10px;
+            font-weight: 900; font-size: 0.92rem; cursor: pointer; width: 100%;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
     </style>
 </head>
 <body>
+    <!-- ====== POPUP ALERT MODAL ====== -->
+    <div id="alert-overlay">
+        <div id="alert-box">
+            <button id="alert-close-x" onclick="closeAlertBanner()">✖</button>
+            <h3 id="alert-title">📢 नया अपडेट (NEW UPDATE)</h3>
+            <img id="alert-img" src="" alt="Update Banner">
+            <p id="alert-text"></p>
+            <button id="alert-dismiss-btn" onclick="closeAlertBanner()">समझ गया / बंद करें</button>
+        </div>
+    </div>
+
     <div class="top-navbar">
         <h1 class="nav-title">THE ACHIEVERS TEST</h1>
         <p class="nav-subtitle">(All Competitive Exams Mock Tests Available)</p>
@@ -109,11 +155,47 @@
     </div>
 
     <script>
+        // ================= आसान सेटिंग्स (यहाँ से सब बदलें) =================
         const TELEGRAM_LINK = "https://t.me/theachieverstest";
         const GITHUB_USER   = "dharmendramandal854115-rgb";
         const GITHUB_REPO   = "the-achievers-test";
 
+        // Popup Banner सेटिंग्स:
+        const SHOW_POPUP   = true; // बंद करने के लिए false लिखें, चालू रखने के लिए true
+        const POPUP_TITLE  = "📢 महत्वपूर्ण सूचना / नया अपडेट";
+        const POPUP_TEXT   = "<b>THE ACHIEVERS TEST</b> में नया मॉक टेस्ट और PDF नोट्स अपलोड कर दिए गए हैं!<br>नीचे दिए गए सेक्शन चुनें और अपनी तैयारी शुरू करें।";
+        // नोट: अगर आप GitHub पर banner.jpg या banner.png अपलोड करेंगे, तो वह इमेज अपने-आप इस टेक्स्ट की जगह दिखने लगेगी!
+        // ===================================================================
+
         document.getElementById("tg-link").href = TELEGRAM_LINK;
+
+        function closeAlertBanner() {
+            document.getElementById("alert-overlay").style.display = "none";
+        }
+
+        function initAlertBanner(repoFiles) {
+            if (!SHOW_POPUP) return;
+            const overlay = document.getElementById("alert-overlay");
+            const titleEl = document.getElementById("alert-title");
+            const textEl  = document.getElementById("alert-text");
+            const imgEl   = document.getElementById("alert-img");
+
+            // चेक करें कि क्या GitHub पर banner.jpg / banner.png / banner.webp अपलोड है
+            const bannerFile = repoFiles.find(f => /^banner\.(jpg|jpeg|png|webp|gif)$/i.test(f.name));
+
+            if (bannerFile) {
+                titleEl.style.display = POPUP_TITLE ? "block" : "none";
+                titleEl.textContent = POPUP_TITLE;
+                imgEl.src = encodeURIComponent(bannerFile.name) + "?v=" + Date.now();
+                imgEl.style.display = "block";
+                textEl.style.display = "none";
+            } else {
+                titleEl.textContent = POPUP_TITLE;
+                textEl.innerHTML = POPUP_TEXT;
+                imgEl.style.display = "none";
+            }
+            overlay.style.display = "flex";
+        }
 
         const themes = [
             { color: "#ffca3a", btn: "linear-gradient(135deg, #047857, #10b981)" },
@@ -153,11 +235,15 @@
                 if (!res.ok) throw new Error("Load failed");
                 const files = await res.json();
 
+                // Popup Banner दिखाएँ
+                initAlertBanner(files);
+
                 const supportedExt = /\.(html|pdf|jpg|jpeg|png|webp|gif|link|url|txt)$/i;
                 const validFiles = files.filter(f =>
                     f.type === "file" &&
                     supportedExt.test(f.name) &&
-                    f.name.toLowerCase() !== "index.html"
+                    f.name.toLowerCase() !== "index.html" &&
+                    !/^banner\.(jpg|jpeg|png|webp|gif)$/i.test(f.name)
                 );
 
                 if (validFiles.length === 0) {
@@ -233,6 +319,7 @@
                 renderTabs(sections);
                 renderTests();
             } catch (e) {
+                initAlertBanner([]);
                 container.innerHTML = '<div class="loading-msg">⚠️ कंटेंट लोड करने में दिक्कत आई। कृपया पेज रिफ्रेश करें।</div>';
             }
         }
